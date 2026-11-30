@@ -74,6 +74,7 @@ def upload_data(
     output,
     progress,
     jwt_token,
+    stateless,
 ):
     """Upload study data files to the private FTP area."""
     normalized_study_id = normalize_study_id(study_id)
@@ -90,6 +91,7 @@ def upload_data(
             ctx,
             base_url=normalized_endpoint,
             jwt_token=jwt_token,
+            stateless=stateless,
             factory=create_submission_client,
         )
         upload_kwargs = {

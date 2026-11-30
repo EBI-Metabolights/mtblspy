@@ -40,7 +40,7 @@ def download_submission(ctx, study_id):
 )
 @jwt_token_option
 @click.pass_context
-def download_metadata(ctx, base_url, selected_files, target_path, jwt_token):
+def download_metadata(ctx, base_url, selected_files, target_path, jwt_token, stateless):
     """Download ISA-Tab metadata files and result files."""
     study_id = ctx.obj["study_id"]
     try:
@@ -48,6 +48,7 @@ def download_metadata(ctx, base_url, selected_files, target_path, jwt_token):
             ctx,
             base_url=base_url,
             jwt_token=jwt_token,
+            stateless=stateless,
             factory=create_submission_client,
         )
         result = client.download_metadata_files(
@@ -95,7 +96,14 @@ def download_metadata(ctx, base_url, selected_files, target_path, jwt_token):
 @jwt_token_option
 @click.pass_context
 def download_data(
-    ctx, base_url, selected_files, download_all, target_path, progress, jwt_token
+    ctx,
+    base_url,
+    selected_files,
+    download_all,
+    target_path,
+    progress,
+    jwt_token,
+    stateless,
 ):
     """Download study data files from the private FTP area."""
     study_id = ctx.obj["study_id"]
@@ -114,6 +122,7 @@ def download_data(
             ctx,
             base_url=base_url,
             jwt_token=jwt_token,
+            stateless=stateless,
             factory=create_submission_client,
         )
         download_kwargs = {
