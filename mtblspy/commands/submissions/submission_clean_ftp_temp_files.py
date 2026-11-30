@@ -34,7 +34,7 @@ from mtblspy.commands.submissions.exceptions import SubmissionError
 @jwt_token_option
 @click.pass_context
 def clean_ftp_temp_files(
-    ctx, study_id, mtbls_submission_endpoint, base_url, output, jwt_token
+    ctx, study_id, mtbls_submission_endpoint, base_url, output, jwt_token, stateless
 ):
     """Delete incomplete .ftp_ temporary files from the study private FTP area."""
     normalized_study_id = normalize_study_id(study_id)
@@ -45,6 +45,7 @@ def clean_ftp_temp_files(
             ctx,
             base_url=normalized_endpoint,
             jwt_token=jwt_token,
+            stateless=stateless,
             factory=create_submission_client,
         )
         result = client.clear_ftp_temporary_files(study_id)

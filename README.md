@@ -75,7 +75,19 @@ You can also sign in with an existing submission API JWT token:
 mtbls auth login --jwt-token "$MTBLS_JWT_TOKEN"
 ```
 
-You can also pass `--jwt-token "$MTBLS_JWT_TOKEN"` directly to a `mtbls submission` command to authenticate it.
+Passing `--jwt-token "$MTBLS_JWT_TOKEN"` by itself to a submission command imports the token into the managed login.
+
+To use a JWT only for one command, add `--stateless`. Local template generation needs no credentials.
+
+```bash
+mtbls submission templates study-creation-input --no-overwrite -o study_input.json
+# Edit study_input.json with your study details and review the agreements.
+mtbls submission create --base-url "$MTBLS_BASE_URL" \
+  --stateless --jwt-token "$MTBLS_JWT_TOKEN" \
+  --input-file ./study_input.json -o create_response.json
+```
+
+Set `MTBLS_BASE_URL` to the MetaboLights server that accepts your JWT. This mode sends the token directly as a bearer token and skips saved credentials, token exchange, and refresh. Each remote command needs its own token. See the [stateless workflow and Python example](docs/submission_workflow_guide.md#use-a-jwt-without-saving-a-login).
 
 For automatic refresh, also supply `MTBLS_REFRESH_TOKEN` when importing a JWT.
 See the [authentication command reference](docs/submission_workflow_guide.md#1-authentication)
@@ -886,17 +898,17 @@ Use `-h` or `--help` with any command to see the same options in the terminal.
 
 | Command | Arguments | Options |
 | --- | --- | --- |
-| `mtbls submission list` | None | `-o`, `--output` |
-| `mtbls submission create` | None | `--input-file`, `--input-format`, `-o`, `--output` |
-| `mtbls submission download STUDY_ID metadata` | `STUDY_ID` | `--base-url`, `--files`, `--target-path`, `--output`, `-o`, `--jwt-token` |
-| `mtbls submission download STUDY_ID data` | `STUDY_ID` | `--base-url`, `--files`, `--all`, `--target-path`, `--output`, `-o`, `--progress`, `--no-progress`, `--jwt-token` |
-| `mtbls submission ftp-credentials` | `STUDY_ID` | `-o`, `--output` |
-| `mtbls submission clean-ftp-temp-files` | `STUDY_ID` | `--mtbls-submission-endpoint`, `-o`, `--output` |
+| `mtbls submission list` | None | `-o`, `--output`, `--jwt-token`, `--stateless` |
+| `mtbls submission create` | None | `--input-file`, `--input-format`, `-o`, `--output`, `--jwt-token`, `--stateless` |
+| `mtbls submission download STUDY_ID metadata` | `STUDY_ID` | `--base-url`, `--files`, `--target-path`, `--output`, `-o`, `--jwt-token`, `--stateless` |
+| `mtbls submission download STUDY_ID data` | `STUDY_ID` | `--base-url`, `--files`, `--all`, `--target-path`, `--output`, `-o`, `--progress`, `--no-progress`, `--jwt-token`, `--stateless` |
+| `mtbls submission ftp-credentials` | `STUDY_ID` | `-o`, `--output`, `--jwt-token`, `--stateless` |
+| `mtbls submission clean-ftp-temp-files` | `STUDY_ID` | `--mtbls-submission-endpoint`, `-o`, `--output`, `--jwt-token`, `--stateless` |
 | `mtbls submission check-folders` | None | `--study-id`, `-p`, `--metadata-files-path`, `--metadata-path`, `--data-files-path`, `--data-files-root-path`, `-o`, `--output` |
-| `mtbls submission metadata-upload` | `STUDY_ID` | `--default-submission-data-path`, `-p`, `--metadata-files-path`, `--metadata-path`, `--mtbls-submission-endpoint`, `--selected-files`, `-o`, `--output` |
-| `mtbls submission delete metadata STUDY_ID` | `STUDY_ID` | `--files`, `--base-url` |
-| `mtbls submission data-upload` | `STUDY_ID` | `--data-files-root-path`, `--selected-files`, `--skip-uploaded-files`, `--skip-empty-folders`, `--mtbls-submission-endpoint`, `-o`, `--output`, `--progress`, `--no-progress` |
-| `mtbls submission validate` | `STUDY_ID` | `--default-submission-data-path`, `-p`, `--metadata-files-path`, `--metadata-path`, `--data-files-root-path`, `--remote-validation`, `--sync-data-files`, `--mtbls-validation-wasm-path`, `--mtbls-validation-wasm-url`, `--mtbls-validation-endpoint`, `--mtbls-submission-endpoint`, `--validation-bundle-path`, `--mtbls-validation-bundle-path`, `--validation-bundle-url`, `--mtbls-validation-bundle-url`, `--refetch-validation-bundle`, `--opa-executable-path`, `--validation-input-path`, `--config-file`, `--overridden-rules-file-path`, `--max-polls`, `--poll-interval`, `--timeout`, `-o`, `-v`, `--output`, `--validation-file-path`, `--validation_file_path`, `--output-format` |
+| `mtbls submission metadata-upload` | `STUDY_ID` | `--default-submission-data-path`, `-p`, `--metadata-files-path`, `--metadata-path`, `--mtbls-submission-endpoint`, `--selected-files`, `-o`, `--output`, `--jwt-token`, `--stateless` |
+| `mtbls submission delete metadata STUDY_ID` | `STUDY_ID` | `--files`, `--base-url`, `--jwt-token`, `--stateless` |
+| `mtbls submission data-upload` | `STUDY_ID` | `--data-files-root-path`, `--selected-files`, `--skip-uploaded-files`, `--skip-empty-folders`, `--mtbls-submission-endpoint`, `-o`, `--output`, `--progress`, `--no-progress`, `--jwt-token`, `--stateless` |
+| `mtbls submission validate` | `STUDY_ID` | `--default-submission-data-path`, `-p`, `--metadata-files-path`, `--metadata-path`, `--data-files-root-path`, `--remote-validation`, `--sync-data-files`, `--mtbls-validation-wasm-path`, `--mtbls-validation-wasm-url`, `--mtbls-validation-endpoint`, `--mtbls-submission-endpoint`, `--validation-bundle-path`, `--mtbls-validation-bundle-path`, `--validation-bundle-url`, `--mtbls-validation-bundle-url`, `--refetch-validation-bundle`, `--opa-executable-path`, `--validation-input-path`, `--config-file`, `--overridden-rules-file-path`, `--max-polls`, `--poll-interval`, `--timeout`, `-o`, `-v`, `--output`, `--validation-file-path`, `--validation_file_path`, `--output-format`, `--jwt-token`, `--stateless` |
 | `mtbls submission compress-data-files` | `STUDY_ID` | `-p`, `--study-path`, `--files-path`, `--metadata-path`, `--overwrite`, `--no-overwrite`, `--update-metadata`, `--no-update-metadata`, `--remove-original` |
 | `mtbls submission templates study-creation-input` | None | `-o`, `--output`, `--data-folder`, `--overwrite`, `--no-overwrite` |
 | `mtbls submission templates isa-tab-file` | `FILE_TYPE` | `--template-name`, `--version`, `--target-path`, `--override-current`, `--mtbls-validation-endpoint` |

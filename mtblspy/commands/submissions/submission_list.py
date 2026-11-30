@@ -18,13 +18,14 @@ from mtblspy.commands.submissions.client import DEFAULT_LOCAL_SUBMISSION_CACHE_P
     "Save the studies list as JSON. Filename-only values are saved to the current directory."
 )
 @click.pass_context
-def list_submissions(ctx, base_url, jwt_token, output):
+def list_submissions(ctx, base_url, jwt_token, stateless, output):
     """List studies created by the user."""
     try:
         client = get_submission_client(
             ctx,
             base_url=base_url,
             jwt_token=jwt_token,
+            stateless=stateless,
             factory=create_submission_client,
         )
         click.echo(f"Fetching studies from {client.rest_api_base_url}/studies/user...")

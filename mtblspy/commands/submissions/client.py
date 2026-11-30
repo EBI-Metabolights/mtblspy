@@ -24,6 +24,7 @@ from mtblspy.commands.submissions.models import (
     get_default_study_creation_request,
 )
 from mtblspy.config import (
+    DEFAULT_BASE_URL,
     get_api_key,
     get_base_url,
     get_credential_base_url,
@@ -121,7 +122,16 @@ class DataUploadPlan:
 
 
 class SubmissionClient:
-    def __init__(self, base_url=None, api_token=None):
+    def __init__(self, base_url=None, api_token=None, *, stateless_jwt=None):
+        """Use stateless_jwt as a bearer token without using a saved login."""
+        self._stateless_jwt = None
+        if stateless_jwt is not None:
+            self._stateless_jwt = normalize_bearer_token(stateless_jwt)
+            if not self._stateless_jwt:
+                raise AuthenticationError("JWT token cannot be empty.")
+            if api_token is not None:
+                raise ValueError("Pass either api_token or stateless_jwt.")
+            base_url = base_url or os.getenv("MTBLS_BASE_URL") or DEFAULT_BASE_URL
         self.rest_api_base_url = get_rest_api_base_url(base_url or get_base_url())
         self.submission_api_base_url = get_submission_api_base_url(
             self.rest_api_base_url
@@ -138,6 +148,12 @@ class SubmissionClient:
             if hasattr(handle, "tell") and hasattr(handle, "seek"):
                 positions.append((handle, handle.tell()))
         response = request(url, **kwargs)
+        if self._stateless_jwt:
+            if response.status_code == 401:
+                raise AuthenticationError(
+                    "The API rejected the supplied JWT. Provide a valid token for this server."
+                )
+            return response
         headers = kwargs.get("headers", {})
         if response.status_code == 401 and headers.get("Authorization", "").startswith(
             "Bearer "
@@ -157,6 +173,8 @@ class SubmissionClient:
         return response
 
     def get_auth_headers(self):
+        if self._stateless_jwt:
+            return self.get_submission_headers()
         if self.api_token:
             return {"user-token": self.api_token.strip()}
         if not (os.getenv("MTBLS_TOKEN_FILE") or os.getenv("MTBLS_JWT_TOKEN")):
@@ -171,6 +189,11 @@ class SubmissionClient:
         return self.get_submission_headers()
 
     def get_submission_headers(self, force_refresh=False):
+        if self._stateless_jwt:
+            return {
+                "Accept": "application/json",
+                "Authorization": f"Bearer {self._stateless_jwt}",
+            }
         token = OAuthSession(
             self.submission_api_base_url, self.credential_base_url
         ).get_access_token(force_refresh)
@@ -1140,6 +1163,10 @@ class SubmissionClient:
         headers = self.get_submission_headers()
 
         response = post_validation_request(validation_url, headers, isa_json=isa_json)
+        if response.status_code == 401 and self._stateless_jwt:
+            raise AuthenticationError(
+                "The validation API rejected the supplied JWT. Provide a valid token for this server."
+            )
         if response.status_code == 401:
             headers = self.get_submission_headers(force_refresh=True)
             response = post_validation_request(

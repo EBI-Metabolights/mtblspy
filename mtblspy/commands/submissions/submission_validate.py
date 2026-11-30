@@ -178,10 +178,14 @@ def validate_submission(
     output,
     output_format,
     jwt_token,
+    stateless,
 ):
     """Run local validation by default, or remote validation with --remote-validation."""
     del output_format
     normalized_study_id = normalize_study_id(study_id)
+
+    if stateless and not remote_validation:
+        raise click.UsageError("--stateless requires --remote-validation.")
 
     try:
         if remote_validation:
@@ -195,6 +199,7 @@ def validate_submission(
                 max_polls,
                 poll_interval,
                 jwt_token,
+                stateless,
                 sync_data_files,
             )
         else:
@@ -246,12 +251,14 @@ def run_remote_validation(
     max_polls,
     poll_interval,
     jwt_token,
+    stateless,
     sync_data_files,
 ):
     client = get_submission_client(
         ctx,
         base_url=normalize_endpoint(mtbls_submission_endpoint or base_url),
         jwt_token=jwt_token,
+        stateless=stateless,
         factory=create_submission_client,
     )
     validation_endpoint = normalize_endpoint(mtbls_validation_endpoint)

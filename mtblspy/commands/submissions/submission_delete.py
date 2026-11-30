@@ -28,13 +28,14 @@ def delete_submission():
 )
 @jwt_token_option
 @click.pass_context
-def delete_metadata(ctx, study_id, base_url, selected_files, jwt_token):
+def delete_metadata(ctx, study_id, base_url, selected_files, jwt_token, stateless):
     """Delete ISA-Tab metadata files from a study."""
     try:
         client = get_submission_client(
             ctx,
             base_url=base_url,
             jwt_token=jwt_token,
+            stateless=stateless,
             factory=create_submission_client,
         )
         result = client.delete_metadata_files(

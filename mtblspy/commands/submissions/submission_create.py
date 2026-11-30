@@ -40,7 +40,9 @@ from mtblspy.commands.submissions.models import StudyInputFormat
     "Save the study creation response as JSON. Filename-only values are saved to the current directory."
 )
 @click.pass_context
-def create_submission(ctx, base_url, jwt_token, input_file, input_format, output):
+def create_submission(
+    ctx, base_url, jwt_token, stateless, input_file, input_format, output
+):
     """
     Create a new provisional study from a study creation request.
 
@@ -51,6 +53,7 @@ def create_submission(ctx, base_url, jwt_token, input_file, input_format, output
             ctx,
             base_url=base_url,
             jwt_token=jwt_token,
+            stateless=stateless,
             factory=create_submission_client,
         )
         click.echo(
