@@ -71,6 +71,8 @@ mtbls auth login
 
 A successful login prints `Login successful.` and stores the credentials for later commands. You do not need to put your password in the command or in this tutorial.
 
+If you already have a JWT for the test server, see [how to use it directly on submission commands](../../docs/submission_workflow_guide.md#use-a-jwt-without-saving-a-login).
+
 ## 4. Create and list a study
 
 Generate a study-creation example:

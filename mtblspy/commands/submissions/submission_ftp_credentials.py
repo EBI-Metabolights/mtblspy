@@ -21,13 +21,14 @@ from mtblspy.commands.submissions.client import DEFAULT_LOCAL_SUBMISSION_CACHE_P
     "Save FTP credentials as JSON. Filename-only values are saved to the current directory."
 )
 @click.pass_context
-def private_ftp_credentials(ctx, study_id, base_url, jwt_token, output):
+def private_ftp_credentials(ctx, study_id, base_url, jwt_token, stateless, output):
     """Get private FTP upload credentials for a study."""
     try:
         client = get_submission_client(
             ctx,
             base_url=base_url,
             jwt_token=jwt_token,
+            stateless=stateless,
             factory=create_submission_client,
         )
         details = client.get_private_ftp_credentials(study_id)

@@ -65,6 +65,7 @@ def upload_metadata(
     selected_files,
     output,
     jwt_token,
+    stateless,
 ):
     """Upload ISA-Tab metadata files for a study."""
     normalized_endpoint = normalize_endpoint(mtbls_submission_endpoint or base_url)
@@ -79,6 +80,7 @@ def upload_metadata(
             ctx,
             base_url=normalized_endpoint,
             jwt_token=jwt_token,
+            stateless=stateless,
             factory=create_submission_client,
         )
         result = client.upload_metadata(

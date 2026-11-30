@@ -41,6 +41,34 @@ def make_jwt(payload):
     return f"{encode({'alg': 'none'})}.{encode(payload)}."
 
 
+@pytest.mark.parametrize(
+    ("method", "http_method", "endpoint"),
+    [
+        ("list_studies", "get", "/ws/studies/user"),
+        ("run_study_validation", "post", "/ws3/submissions/v2/validations/MTBLS123"),
+    ],
+)
+def test_stateless_rejected_jwt_does_not_retry(
+    method, http_method, endpoint, monkeypatch
+):
+    monkeypatch.setenv("MTBLS_BASE_URL", "https://example.org/metabolights/ws")
+    client = SubmissionClient(stateless_jwt="Bearer supplied-jwt")
+    module = "mtblspy.commands.submissions.client"
+    with (
+        patch(f"{module}.requests.{http_method}") as send,
+        patch(f"{module}.OAuthSession") as oauth_session,
+    ):
+        send.return_value.status_code = 401
+        args = ("MTBLS123",) if method == "run_study_validation" else ()
+        with pytest.raises(AuthenticationError, match="rejected the supplied JWT"):
+            getattr(client, method)(*args)
+
+    send.assert_called_once()
+    assert send.call_args.args[0] == f"https://example.org/metabolights{endpoint}"
+    assert send.call_args.kwargs["headers"]["Authorization"] == "Bearer supplied-jwt"
+    oauth_session.assert_not_called()
+
+
 @patch("mtblspy.commands.submissions.client.requests.post")
 @patch("mtblspy.commands.submissions.client.get_base_url")
 def test_login_fetches_api_token_jwt_and_refresh_token(

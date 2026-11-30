@@ -190,7 +190,7 @@ Or sign in with an existing submission API JWT token:
 mtbls auth login --jwt-token "$MTBLS_JWT_TOKEN"
 ```
 
-You can also pass `--jwt-token "$MTBLS_JWT_TOKEN"` directly to a `mtbls submission` command to authenticate it.
+A submission command with `--jwt-token "$MTBLS_JWT_TOKEN"` imports the token into the managed login by default. Add `--stateless` to [use the JWT directly](#use-a-jwt-without-saving-a-login).
 
 | Name | Required | Kind | Purpose |
 | --- | --- | --- | --- |
@@ -229,6 +229,48 @@ Example output:
 ```text
 Logging in with https://www.ebi.ac.uk/metabolights/ws...
 Login successful.
+```
+
+#### Use a JWT without saving a login
+
+Use `--stateless --jwt-token TOKEN` on submission commands that connect to MetaboLights. For `submission validate`, also pass `--remote-validation`. mtblspy sends the JWT as an `Authorization: Bearer` header on each authenticated API request. It does not log in, read or write saved credentials, exchange the token, or refresh it. If the API rejects it, provide a fresh JWT that the target server accepts.
+
+Choose the server with `--base-url` or the command's endpoint option. When omitted, mtblspy uses `MTBLS_BASE_URL` and then the built-in development URL. Stateless mode skips the saved server configuration.
+
+```bash
+mtbls submission templates study-creation-input --no-overwrite -o study_input.json
+# Edit study_input.json with your study details and review the agreements.
+mtbls submission create --base-url "$MTBLS_BASE_URL" \
+  --stateless --jwt-token "$MTBLS_JWT_TOKEN" \
+  --input-file ./study_input.json -o create_response.json
+```
+
+In Python, pass the token as `stateless_jwt` when constructing the client. After installing mtblspy, set `MTBLS_BASE_URL` and `MTBLS_JWT_TOKEN` in the environment before running this example.
+
+```python
+import json
+import os
+from pathlib import Path
+
+from mtblspy.commands.submissions.client import (
+    SubmissionClient,
+    save_sample_study_input,
+)
+
+study_file = Path("study_input.json")
+if not study_file.exists():
+    save_sample_study_input(output_path=study_file, overwrite=False)
+
+input("Edit and save study_input.json, then press Enter to create the study: ")
+
+client = SubmissionClient(
+    base_url=os.environ["MTBLS_BASE_URL"],
+    stateless_jwt=os.environ["MTBLS_JWT_TOKEN"],
+)
+response = client.create_study(study_file)
+Path("create_response.json").write_text(
+    json.dumps(response, indent=2) + "\n", encoding="utf-8"
+)
 ```
 
 #### `mtbls auth logout`
@@ -388,6 +430,8 @@ mtbls submission create --input-file ./study_input.json -o create_response.json
 
 | Name | Required | Kind | Purpose |
 | --- | --- | --- | --- |
+| `--jwt-token` | No | Option | Existing JWT to import or use with `--stateless`. |
+| `--stateless` | No | Flag | Use the JWT directly. Requires `--jwt-token`. |
 | `--input-file` | No | Option | Study creation input JSON. Default: `~/metabolights_data/submission/data/study_input.json`. |
 | `--input-format` | No | Option | Input format. Currently `json`. |
 | `-o`, `--output` | No | Option | Save the creation response as JSON. |
@@ -414,6 +458,8 @@ mtbls submission list -o studies.json
 
 | Name | Required | Kind | Purpose |
 | --- | --- | --- | --- |
+| `--jwt-token` | No | Option | Existing JWT to import or use with `--stateless`. |
+| `--stateless` | No | Flag | Use the JWT directly. Requires `--jwt-token`. |
 | `-o`, `--output` | No | Option | Save the studies list as JSON. |
 
 ### 5. Download Existing Study Files
@@ -445,11 +491,12 @@ Without `--target-path`, metadata is saved to `~/metabolights_data/submission/da
 
 | Name | Required | Kind | Purpose |
 | --- | --- | --- | --- |
+| `--jwt-token` | No | Option | Existing JWT to import or use with `--stateless`. |
+| `--stateless` | No | Flag | Use the JWT directly. Requires `--jwt-token`. |
 | `STUDY_ID` | Yes | Argument | MetaboLights study accession. |
 | `--files` | No | Option | Comma-separated metadata filenames. Omit to download all discovered metadata. |
 | `-o`, `--output`, `--target-path` | No | Option | Destination directory. |
 | `--base-url` | No | Option | REST API base URL used to select credentials. |
-| `--jwt-token` | No | Option | Override the current JWT token. |
 
 #### `mtbls submission download STUDY_ID data`
 
@@ -469,13 +516,14 @@ Remote relative paths are preserved. Without `--target-path`, data is saved to `
 
 | Name | Required | Kind | Purpose |
 | --- | --- | --- | --- |
+| `--jwt-token` | No | Option | Existing JWT to import or use with `--stateless`. |
+| `--stateless` | No | Flag | Use the JWT directly. Requires `--jwt-token`. |
 | `STUDY_ID` | Yes | Argument | MetaboLights study accession. |
 | `--files` | Conditional | Option | Comma-separated remote files or folders to download. |
 | `--all` | Conditional | Flag | Download all data files; use with care for large studies. |
 | `-o`, `--output`, `--target-path` | No | Option | Destination directory. |
 | `--progress`, `--no-progress` | No | Option | Show or disable interactive progress. Default: `--progress`. |
 | `--base-url` | No | Option | REST API base URL used to select credentials. |
-| `--jwt-token` | No | Option | Override the current JWT token. |
 
 ### 6. Metadata Upload
 
@@ -489,6 +537,8 @@ mtbls submission metadata-upload MTBLSxxx -p ./MTBLSxxx -o metadata_upload_respo
 
 | Name | Required | Kind | Purpose |
 | --- | --- | --- | --- |
+| `--jwt-token` | No | Option | Existing JWT to import or use with `--stateless`. |
+| `--stateless` | No | Flag | Use the JWT directly. Requires `--jwt-token`. |
 | `STUDY_ID` | Yes | Argument | MetaboLights accession, for example `MTBLSxxx`. |
 | `--default-submission-data-path` | No | Option | Parent folder for default metadata lookup. |
 | `-p`, `--metadata-files-path`, `--metadata-path` | No | Option | Metadata folder or file. Defaults to `<default-submission-data-path>/<study-id>`. |
@@ -508,6 +558,8 @@ mtbls submission delete metadata MTBLSxxx --files i_Investigation.txt,s_MTBLSxxx
 
 | Name | Required | Kind | Purpose |
 | --- | --- | --- | --- |
+| `--jwt-token` | No | Option | Existing JWT to import or use with `--stateless`. |
+| `--stateless` | No | Flag | Use the JWT directly. Requires `--jwt-token`. |
 | `STUDY_ID` | Yes | Argument | MetaboLights accession, for example `MTBLSxxx`. |
 | `--files` | Yes | Option | Comma-separated metadata filenames to delete. |
 | `--base-url` | No | Option | MetaboLights REST API base URL used to select credentials. |
@@ -542,6 +594,8 @@ mtbls submission ftp-credentials MTBLSxxx -o ftp_credentials.json
 
 | Name | Required | Kind | Purpose |
 | --- | --- | --- | --- |
+| `--jwt-token` | No | Option | Existing JWT to import or use with `--stateless`. |
+| `--stateless` | No | Flag | Use the JWT directly. Requires `--jwt-token`. |
 | `STUDY_ID` | Yes | Argument | Study accession. |
 | `-o`, `--output` | No | Option | Save FTP credentials as JSON. |
 
@@ -555,6 +609,8 @@ mtbls submission clean-ftp-temp-files MTBLSxxx -o ftp_cleanup_response.json
 
 | Name | Required | Kind | Purpose |
 | --- | --- | --- | --- |
+| `--jwt-token` | No | Option | Existing JWT to import or use with `--stateless`. |
+| `--stateless` | No | Flag | Use the JWT directly. Requires `--jwt-token`. |
 | `STUDY_ID` | Yes | Argument | Study accession. |
 | `--mtbls-submission-endpoint` | No | Option | Override the API endpoint used to fetch FTP credentials. |
 | `-o`, `--output` | No | Option | Save cleanup parameters and result JSON. |
@@ -580,6 +636,8 @@ mtbls submission data-upload MTBLSxxx --data-files-root-path ./MTBLSxxx/FILES -o
 
 | Name | Required | Kind | Purpose |
 | --- | --- | --- | --- |
+| `--jwt-token` | No | Option | Existing JWT to import or use with `--stateless`. |
+| `--stateless` | No | Flag | Use the JWT directly. Requires `--jwt-token`. |
 | `STUDY_ID` | Yes | Argument | Study accession. |
 | `--data-files-root-path` | Yes | Option | Local root directory containing files to upload. |
 | `--selected-files` | No | Option | Comma-separated files or folders under the root to upload. Default: all files. |
@@ -676,6 +734,8 @@ Both local and remote report JSON files include top-level `errorCount` and `warn
 
 | Name | Required | Kind | Purpose |
 | --- | --- | --- | --- |
+| `--jwt-token` | No | Option | Existing JWT to import or use with `--stateless`. |
+| `--stateless` | No | Flag | Use the JWT directly. Requires `--jwt-token` and `--remote-validation`. |
 | `STUDY_ID` | Yes | Argument | Study accession. |
 | `--default-submission-data-path` | No | Option | Parent folder for default local metadata lookup. |
 | `-p`, `--metadata-files-path`, `--metadata-path` | No | Option | Local ISA-Tab metadata directory. |

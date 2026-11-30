@@ -1,3 +1,9 @@
+## v0.1.2 (2026-11-30)
+
+### Feat
+
+- Added stateless JWT support for remote submission commands and the Python submission client.
+
 ## v0.1.1 (2026-10-15)
 
 ### Fix

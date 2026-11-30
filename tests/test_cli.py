@@ -295,7 +295,9 @@ def test_submission_list_success(mock_client_cls, runner):
 
     assert result.exit_code == 0
     mock_client_cls.assert_called_once_with(
-        base_url="https://wwwdev.ebi.ac.uk/metabolights/ws", jwt_token=None
+        base_url="https://wwwdev.ebi.ac.uk/metabolights/ws",
+        jwt_token=None,
+        stateless=False,
     )
     assert "MTBLS123" in result.output
     assert "Private" in result.output
@@ -327,6 +329,70 @@ def test_submission_list_writes_json_output(
         == client.list_studies.return_value
     )
     assert f"Studies JSON saved to {output_file}" in result.output
+
+
+def test_submission_create_stateless_uses_jwt_without_session(runner, tmp_path):
+    input_file = tmp_path / "study_input.json"
+    input_file.write_text('{"title": "Test Study"}', encoding="utf-8")
+    output_file = tmp_path / "create_response.json"
+    module = "mtblspy.commands.submissions.client"
+    with (
+        patch(f"{module}.requests.post") as post,
+        patch(f"{module}.requests.get") as get,
+        patch(f"{module}.get_base_url") as get_saved_config,
+        patch(f"{module}.get_api_key") as get_saved_key,
+        patch(f"{module}.OAuthSession") as oauth_session,
+        patch(f"{module}.save_login_session") as save_session,
+    ):
+        post.return_value.status_code = 200
+        post.return_value.json.return_value = {"accession": "MTBLS123"}
+        result = runner.invoke(
+            cli,
+            [
+                "submission",
+                "create",
+                "--stateless",
+                "--jwt-token",
+                "example-jwt",
+                "--input-file",
+                str(input_file),
+                "-o",
+                str(output_file),
+            ],
+        )
+
+    assert result.exit_code == 0, result.output
+    assert json.loads(output_file.read_text(encoding="utf-8")) == {
+        "accession": "MTBLS123"
+    }
+    post.assert_called_once()
+    assert post.call_args.args[0].endswith("/ws/provisional-studies")
+    assert post.call_args.kwargs["headers"]["Authorization"] == "Bearer example-jwt"
+    assert post.call_args.kwargs["json"]["title"] == "Test Study"
+    get.assert_not_called()
+    get_saved_config.assert_not_called()
+    get_saved_key.assert_not_called()
+    oauth_session.assert_not_called()
+    save_session.assert_not_called()
+
+
+def test_submission_stateless_requires_explicit_token(runner):
+    result = runner.invoke(cli, ["submission", "list", "--stateless"])
+
+    assert result.exit_code != 0
+    assert "--stateless requires --jwt-token" in result.output
+
+
+@patch("mtblspy.commands.submissions.cli_utils.SubmissionClient")
+def test_submission_jwt_without_stateless_still_imports_login(client_class, runner):
+    client = client_class.return_value
+    client.list_studies.return_value = []
+
+    result = runner.invoke(cli, ["submission", "list", "--jwt-token", "example-jwt"])
+
+    assert result.exit_code == 0, result.output
+    client.login_with_jwt.assert_called_once_with("example-jwt", fetch_api_token=True)
+    client.list_studies.assert_called_once_with()
 
 
 @patch("mtblspy.commands.submissions.submission_create.create_submission_client")
@@ -362,7 +428,9 @@ def test_submission_create_json_success(mock_client_cls, runner, tmp_path):
 
     assert result.exit_code == 0
     mock_client_cls.assert_called_once_with(
-        base_url="https://wwwdev.ebi.ac.uk/metabolights/ws", jwt_token=None
+        base_url="https://wwwdev.ebi.ac.uk/metabolights/ws",
+        jwt_token=None,
+        stateless=False,
     )
     assert "Study created successfully: MTBLS-NEW" in result.output
     client.create_study.assert_called_once()
@@ -687,7 +755,9 @@ def test_submission_ftp_credentials_success(mock_client_cls, runner):
 
     assert result.exit_code == 0
     mock_client_cls.assert_called_once_with(
-        base_url="https://wwwdev.ebi.ac.uk/metabolights/ws", jwt_token=None
+        base_url="https://wwwdev.ebi.ac.uk/metabolights/ws",
+        jwt_token=None,
+        stateless=False,
     )
     assert "ftp-private.ebi.ac.uk" in result.output
     assert "ftp-password" in result.output
@@ -760,7 +830,9 @@ def test_submission_download_metadata_uses_base_url_and_files(
 
     assert result.exit_code == 0
     mock_client_cls.assert_called_once_with(
-        base_url="https://wwwdev.ebi.ac.uk/metabolights/ws", jwt_token=None
+        base_url="https://wwwdev.ebi.ac.uk/metabolights/ws",
+        jwt_token=None,
+        stateless=False,
     )
     client.download_metadata_files.assert_called_once_with(
         "MTBLS123",
@@ -804,7 +876,9 @@ def test_submission_download_data_uses_base_url_and_files(
 
     assert result.exit_code == 0
     mock_client_cls.assert_called_once_with(
-        base_url="https://wwwdev.ebi.ac.uk/metabolights/ws", jwt_token=None
+        base_url="https://wwwdev.ebi.ac.uk/metabolights/ws",
+        jwt_token=None,
+        stateless=False,
     )
     client.download_data_files.assert_called_once_with(
         "MTBLS123",
@@ -901,7 +975,9 @@ def test_submission_delete_metadata_uses_base_url_and_files(mock_client_cls, run
 
     assert result.exit_code == 0
     mock_client_cls.assert_called_once_with(
-        base_url="https://wwwdev.ebi.ac.uk/metabolights/ws", jwt_token=None
+        base_url="https://wwwdev.ebi.ac.uk/metabolights/ws",
+        jwt_token=None,
+        stateless=False,
     )
     client.delete_metadata_files.assert_called_once_with(
         "MTBLS123",
@@ -1038,7 +1114,9 @@ def test_submission_upload_metadata_success(mock_client_cls, runner, tmp_path):
 
     assert result.exit_code == 0
     mock_client_cls.assert_called_once_with(
-        base_url="https://wwwdev.ebi.ac.uk/metabolights/ws", jwt_token=None
+        base_url="https://wwwdev.ebi.ac.uk/metabolights/ws",
+        jwt_token=None,
+        stateless=False,
     )
     payload = json.loads(result.output)
     assert payload["status"] == "success"
@@ -1101,7 +1179,9 @@ def test_submission_upload_metadata_writes_json_output(
     assert payload["parameters"][3]["value"] == "https://upload.example/metabolights/ws"
     assert payload["uploaded_files"] == ["i_Investigation.txt"]
     mock_client_cls.assert_called_once_with(
-        base_url="https://upload.example/metabolights/ws", jwt_token=None
+        base_url="https://upload.example/metabolights/ws",
+        jwt_token=None,
+        stateless=False,
     )
 
 
@@ -1177,7 +1257,9 @@ def test_submission_upload_data_success(mock_client_cls, runner, tmp_path):
 
     assert result.exit_code == 0
     mock_client_cls.assert_called_once_with(
-        base_url="https://wwwdev.ebi.ac.uk/metabolights/ws", jwt_token=None
+        base_url="https://wwwdev.ebi.ac.uk/metabolights/ws",
+        jwt_token=None,
+        stateless=False,
     )
     payload = json.loads(result.output)
     assert payload["status"] == "success"
@@ -1236,7 +1318,9 @@ def test_submission_upload_data_writes_json_output(
     assert payload["status"] == "failed"
     assert payload["missing_on_local"] == ["missing.raw"]
     mock_client_cls.assert_called_once_with(
-        base_url="https://upload.example/metabolights/ws", jwt_token=None
+        base_url="https://upload.example/metabolights/ws",
+        jwt_token=None,
+        stateless=False,
     )
 
 
@@ -1266,7 +1350,9 @@ def test_submission_clean_ftp_temp_files_success(mock_client_cls, runner):
 
     assert result.exit_code == 0
     mock_client_cls.assert_called_once_with(
-        base_url="https://wwwdev.ebi.ac.uk/metabolights/ws", jwt_token=None
+        base_url="https://wwwdev.ebi.ac.uk/metabolights/ws",
+        jwt_token=None,
+        stateless=False,
     )
     payload = json.loads(result.output)
     assert payload["status"] == "success"
@@ -1310,7 +1396,9 @@ def test_submission_validate_remote_prints_json_report(
 
     assert result.exit_code == 0
     mock_client_cls.assert_called_once_with(
-        base_url="https://wwwdev.ebi.ac.uk/metabolights/ws", jwt_token=None
+        base_url="https://wwwdev.ebi.ac.uk/metabolights/ws",
+        jwt_token=None,
+        stateless=False,
     )
     payload = load_stdout_json_prefix(result.output)
     assert payload["accession"] == "MTBLS123"
@@ -1790,7 +1878,9 @@ def test_submission_validation_debug_command(mock_client_cls, runner, tmp_path):
 
     assert result.exit_code == 0
     mock_client_cls.assert_called_once_with(
-        base_url="https://wwwdev.ebi.ac.uk/metabolights/ws", jwt_token=None
+        base_url="https://wwwdev.ebi.ac.uk/metabolights/ws",
+        jwt_token=None,
+        stateless=False,
     )
     assert "Remote validation completed with 1 error(s)." in result.output
     assert (

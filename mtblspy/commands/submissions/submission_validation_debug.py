@@ -140,6 +140,7 @@ def validation_debug(
     poll_interval,
     timeout,
     jwt_token,
+    stateless,
 ):
     """Developer helper: compare remote validation with optional local validation."""
     try:
@@ -158,6 +159,7 @@ def validation_debug(
             ctx,
             base_url=base_url,
             jwt_token=jwt_token,
+            stateless=stateless,
             factory=create_submission_client,
         )
         click.echo(f"Creating remote validation root-cause report for {study_id}...")
